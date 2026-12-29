@@ -38,6 +38,47 @@ class CliTest(unittest.TestCase):
         self.cli("check", *args)
         self.assertEqual(before, self.snapshot())
 
+    def test_starter_notice(self):
+        name = "OAS-STANDARDS-LICENSE.txt"
+        license_bytes = (ROOT / "LICENSE").read_bytes()
+        self.assertEqual((ROOT / "starter" / name).read_bytes(), license_bytes)
+        self.assertIn(b"Copyright (c) 2026 Open Agent Systems contributors", license_bytes)
+        self.assertIn(name, self.cli("init", self.project, "--preview"))
+        self.assertFalse(self.project.exists())
+        self.cli("init", self.project)
+        self.assertEqual((self.project / name).read_bytes(), license_bytes)
+        self.assertFalse((self.project / "LICENSE").exists())
+
+    def test_notice_upgrade(self):
+        self.project.mkdir()
+        license_path = self.project / "LICENSE"
+        license_path.write_text("Project terms")
+        (self.project / "AGENTS.md").write_text("custom")
+        args = [self.project, "--docs", "handbook", "--migrations"]
+        self.cli("init", *args)
+        self.assertEqual(license_path.read_text(), "Project terms")
+        self.assertEqual((self.project / "AGENTS.md").read_text(), "custom")
+        self.assertEqual((self.project / "OAS-STANDARDS-LICENSE.txt").read_bytes(),
+                         (ROOT / "LICENSE").read_bytes())
+        self.assertTrue((self.project / "handbook/migrations/TEMPLATE.md").is_file())
+        before = self.snapshot()
+        self.cli("init", *args)
+        self.cli("check", self.project, "--docs", "handbook")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_notice_conflict(self):
+        self.project.mkdir()
+        notice = self.project / "OAS-STANDARDS-LICENSE.txt"
+        notice.write_text("unrelated")
+        before = self.snapshot()
+        for flags in (["--preview"], []):
+            self.cli("init", self.project, "--migrations", *flags, fail=True)
+            self.assertEqual(self.snapshot(), before)
+        notice.unlink()
+        notice.symlink_to(ROOT / "LICENSE")
+        self.cli("init", self.project, fail=True)
+        self.assertEqual(list(self.project.iterdir()), [notice])
+
     def test_existing(self):
         docs = self.project / "docs"
         docs.mkdir(parents=True)
@@ -51,7 +92,7 @@ class CliTest(unittest.TestCase):
         self.cli("check", self.project)
 
     def test_conflicting_docs(self):
-        for value in ("AGENTS.md", "agents.md/nested"):
+        for value in ("AGENTS.md", "agents.md/nested", "LICENSE", "oas-standards-license.txt/x"):
             for flags in (["--preview"], []):
                 self.cli("init", self.project, "--docs", value, *flags, fail=True)
                 self.assertFalse(self.project.exists())

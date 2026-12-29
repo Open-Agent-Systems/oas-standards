@@ -8,6 +8,7 @@ import sys
 from contextlib import contextmanager
 
 HERE = Path(__file__).resolve().parent.parent
+NOTICE = "OAS-STANDARDS-LICENSE.txt"
 FILES = ("README.md", "architecture/README.md", "adr/TEMPLATE.md", "features/TEMPLATE.md")
 STATES = {"ADR": ("Proposed", "Accepted", "Rejected", "Superseded"),
           "MIG": ("Planned", "Verified", "Aborted"),
@@ -57,7 +58,10 @@ def exists(path):
 
 def install(target, docs, preview, migrations):
     starter = HERE / "starter"
-    plan = [(target / "AGENTS.md", starter / "AGENTS.md")]
+    notice = target / NOTICE
+    if exists(notice) and read(notice) != read(starter / NOTICE):
+        raise ValueError(f"conflicting OAS notice: {notice}")
+    plan = [(notice, starter / NOTICE), (target / "AGENTS.md", starter / "AGENTS.md")]
     plan.extend((docs / name, starter / "docs" / name) for name in FILES)
     if migrations:
         plan.append((docs / "migrations/TEMPLATE.md", starter / "docs/migrations/TEMPLATE.md"))
@@ -205,6 +209,8 @@ def main():
         parser.error("use a relative docs folder, no .. or .git components")
     if args.docs.parts[0].casefold() == "agents.md":
         parser.error("docs folder conflicts with AGENTS.md")
+    if args.action == "init" and args.docs.parts[0].casefold() in ("license", NOTICE.casefold()):
+        parser.error("docs folder conflicts with a license path")
     if args.action == "check" and (args.preview or args.migrations):
         parser.error("check is always read-only")
     docs = args.target / args.docs

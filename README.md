@@ -3,6 +3,17 @@
 Reusable engineering conventions and a copyable documentation starter.
 可独立使用的工程规范与文档骨架，适合新项目和逐步接入的已有项目。
 
+## License · 许可
+
+Original OAS Standards materials use the [MIT License](LICENSE). Keep the copyright
+and permission notices with copies or substantial portions. Copy the whole starter
+including `OAS-STANDARDS-LICENSE.txt`, or use `init` to include it automatically.
+This does not change the license of your own work, your project or third-party dependencies.
+
+本仓原创内容采用 [MIT 许可证](LICENSE)。复制全部或实质性部分时保留版权与许可声明。
+手动复制 starter 时一并携带 `OAS-STANDARDS-LICENSE.txt`，初始化会自动附带。
+此声明仅适用于 OAS 原创材料，不改变下游项目、自写内容或第三方依赖的许可。
+
 ## 快速开始 · Quick start
 
 使用 Git 和 Python 3.9+（macOS 或 Linux，无第三方包）。在工作目录执行，替换
@@ -28,6 +39,7 @@ Installation is per file. After an interruption inspect partial files before ret
 ```text
 starter/
 ├── AGENTS.md
+├── OAS-STANDARDS-LICENSE.txt
 └── docs/
     ├── README.md
     ├── architecture/README.md
@@ -75,7 +87,7 @@ python3 -B -m unittest discover -s examples/bookmarks -p test_migration.py -v
 [Standards · 工程规范](standards/README.md) cover review, evidence and rollback.
 The [starter](starter/docs/README.md) contains plain Markdown so projects can keep their own tools.
 Scripts stay outside the target to avoid runtime dependencies. Adopt only what helps.
-规范与模板分开，项目只接收 Markdown，按需记录，无需安装其他仓库或绑定客户端。
+规范与模板分开，项目只接收 Markdown 和随附许可，按需记录，无需安装其他仓库或绑定客户端。
 
 For contributions, explain the use case, keep templates and checker aligned, run both suites
 above and include results and rollback notes in the pull request.

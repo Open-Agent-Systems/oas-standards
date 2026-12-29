@@ -22,6 +22,19 @@ subtree such as `--docs handbook/oas`, cross-link both indexes, or adopt the pro
 若目录完全不同，可在原索引与专用子目录间互链，或只采用规范。脚本不会迁移旧文件。
 已有 AGENTS.md 时自行合并适用条目。
 
+## Keep the OAS notice · 保留随附声明
+
+For an older installation, preview and rerun init with the original paths and options.
+It adds [the OAS notice](../starter/OAS-STANDARDS-LICENSE.txt) at the target root
+even with `--docs` or `--migrations`. Your own LICENSE is untouched.
+If the notice already differs, both preview and installation stop before writing.
+Compare the files manually and preserve existing notices. For partial adoption,
+carry the complete OAS notice with copied templates or scripts.
+
+旧项目沿用原路径和选项预览后再初始化，即可补齐独立声明。自定义目录和迁移模板共用目标根目录
+的 OAS 声明，项目原 LICENSE 不变。同名声明内容不同时，预览和安装均会在写入前停止；
+请人工比对并保留既有声明。单独复制模板或脚本时也请携带完整的 OAS 声明。
+
 ## Record format · 记录格式
 
 Use UTF-8, one record per lowercase .md file directly inside features or adr.
