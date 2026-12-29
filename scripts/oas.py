@@ -1,0 +1,172 @@
+"""Install or inspect a small Markdown decision log. Python 3.9+, POSIX."""
+import argparse
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+from contextlib import contextmanager
+
+HERE = Path(__file__).resolve().parent.parent
+FILES = ("README.md", "architecture/README.md", "adr/TEMPLATE.md", "features/TEMPLATE.md")
+STATES = {"ADR": ("Proposed", "Accepted", "Rejected", "Superseded"),
+          "FEAT": ("Draft", "Ready", "Done", "Cancelled")}
+FOLDERS = {"ADR": "adr", "FEAT": "features"}
+ID = r"(?:ADR|FEAT)-[0-9]{4}"
+LINK = re.compile(r"\[(" + ID + r")\]\(([^)]+)\)")
+
+
+@contextmanager
+def directory(path, create=False):
+    """Anchor each step at an open directory, including target ancestors."""
+    fd = os.open(path.anchor or ".", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in path.parts[bool(path.anchor):]:
+            if create:
+                try:
+                    os.mkdir(part, dir_fd=fd)
+                except FileExistsError:
+                    pass
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def read(path):
+    with directory(path.parent) as fd:
+        handle = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+        with os.fdopen(handle, "rb") as stream:
+            if not stat.S_ISREG(os.fstat(handle).st_mode):
+                raise ValueError(f"expected regular file: {path}")
+            return stream.read()
+
+
+def exists(path):
+    try:
+        with directory(path.parent) as fd:
+            if not stat.S_ISREG(os.stat(path.name, dir_fd=fd, follow_symlinks=False).st_mode):
+                raise ValueError(f"unsafe file: {path}")
+            return True
+    except FileNotFoundError:
+        return False
+
+
+def install(target, docs, preview):
+    starter = HERE / "starter"
+    plan = [(target / "AGENTS.md", starter / "AGENTS.md")]
+    plan.extend((docs / name, starter / "docs" / name) for name in FILES)
+    missing = []
+    for path, source in plan:
+        present = exists(path)
+        print("keep" if present else "add", path)
+        if not present:
+            missing.append((path, read(source)))
+    if not preview:
+        for path, data in missing:
+            with directory(path.parent, True) as fd:
+                handle = os.open(path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL |
+                                 os.O_NOFOLLOW, 0o644, dir_fd=fd)
+                with os.fdopen(handle, "wb") as stream:
+                    stream.write(data)
+
+
+def without_code(line):
+    return re.sub(r"`[^`]*`", "", line)
+
+
+def check(docs):
+    index = read(docs / "README.md").decode()
+    read(docs / "architecture/README.md")
+    if not any("[Architecture](architecture/README.md)" in without_code(line)
+               for line in index.splitlines()):
+        raise ValueError("missing Architecture link in index")
+    records = {}
+    for kind, folder in FOLDERS.items():
+        with directory(docs / folder) as fd:
+            names = sorted(os.listdir(fd))
+        for name in names:
+            if not name.endswith(".md") or name in ("README.md", "TEMPLATE.md"):
+                continue
+            match = re.fullmatch(rf"({kind}-[0-9]{{4}})-[a-z0-9]+(?:-[a-z0-9]+)*\.md", name)
+            if not match:
+                raise ValueError(f"invalid record name: {name}")
+            key = match[1]
+            relative = f"{folder}/{name}"
+            lines = read(docs / relative).decode().splitlines()
+            if key in records or not lines or not lines[0].startswith(f"# {key} "):
+                raise ValueError(f"duplicate or mismatched ID: {name}")
+            status = [line[8:] for line in lines if line.startswith("Status: ")]
+            if len(status) != 1 or status[0] not in STATES[kind]:
+                raise ValueError(f"invalid status: {key}")
+            records[key] = (relative, lines, status[0])
+
+    def links(lines, prefix):
+        result = set()
+        for line in lines:
+            for key, path in LINK.findall(without_code(line)):
+                if key not in records or path != prefix + records[key][0]:
+                    raise ValueError(f"broken link: {key} -> {path}")
+                result.add(key)
+        return result
+
+    absent = records.keys() - links(index.splitlines(), "")
+    if absent:
+        raise ValueError(f"missing from index: {sorted(absent)}")
+    edges = {}
+    for key, (_, lines, state) in records.items():
+        links(lines, "../")
+        field = "Decision: " if key.startswith("FEAT") else "Feature: "
+        refs = [line[len(field):] for line in lines if line.startswith(field)]
+        if len(refs) != 1:
+            raise ValueError(f"{key} needs one {field}line")
+        ref = refs[0]
+        if field == "Decision: " and re.fullmatch(r"None - \S.*", ref):
+            edges[key] = set()
+        else:
+            tokens = ref.split(", ")
+            if not all(LINK.fullmatch(token) for token in tokens):
+                raise ValueError(f"invalid relation: {key}")
+            edges[key] = links(tokens, "../")
+        if state == "Done" and not any(re.fullmatch(r"Evidence: \S.*", line) for line in lines):
+            raise ValueError(f"missing evidence: {key}")
+    for key, peers in edges.items():
+        for peer in peers:
+            if peer[:3] == key[:3] or key not in edges[peer]:
+                raise ValueError(f"missing reciprocal relation: {key} / {peer}")
+            if records[key][2] == "Done" and records[peer][2] not in ("Accepted", "Superseded"):
+                raise ValueError(f"unresolved decision: {peer}")
+    print(f"OK: {len(records)} records")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("init", "check"))
+    parser.add_argument("target", type=Path)
+    parser.add_argument("--docs", type=Path, default=Path("docs"))
+    parser.add_argument("--preview", action="store_true")
+    args = parser.parse_args()
+    if os.name != "posix":
+        parser.error("requires POSIX")
+    if (args.docs.is_absolute() or not args.docs.parts or
+            any(part == ".." or part.lower() == ".git"
+                for part in (*args.target.parts, *args.docs.parts))):
+        parser.error("use a relative docs folder, no .. or .git components")
+    if args.docs.parts[0].casefold() == "agents.md":
+        parser.error("docs folder conflicts with AGENTS.md")
+    if args.action == "check" and args.preview:
+        parser.error("check is always read-only")
+    docs = args.target / args.docs
+    try:
+        if args.action == "init":
+            install(args.target, docs, args.preview)
+        else:
+            check(docs)
+    except (OSError, ValueError) as error:
+        sys.exit(f"error: {error}")
+
+
+if __name__ == "__main__":
+    main()
