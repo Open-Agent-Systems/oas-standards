@@ -84,6 +84,66 @@ class CliTest(unittest.TestCase):
         self.cli("check", self.project, fail=True)
         self.assertFalse((self.project / "AGENTS.md").exists())
 
+    def test_optional_upgrade(self):
+        self.cli("init", self.project)
+        before = self.snapshot()
+        self.cli("init", self.project, "--migrations", "--preview")
+        self.assertEqual(before, self.snapshot())
+        self.cli("init", self.project, "--migrations")
+        template = self.project / "docs/migrations/TEMPLATE.md"
+        self.assertTrue(template.is_file())
+        template.write_text("custom")
+        upgraded = self.snapshot()
+        self.cli("init", self.project, "--migrations")
+        self.cli("check", self.project)
+        self.assertEqual(upgraded, self.snapshot())
+
+    def test_migration_links(self):
+        docs = self.project / "docs"
+        shutil.copytree(ROOT / "examples/bookmarks/docs", docs)
+        mig = next((docs / "migrations").glob("MIG-*"))
+        adr = next((docs / "adr").glob("ADR-0002*"))
+        feature = next((docs / "features").glob("FEAT-0003*"))
+        for path, old, new in (
+            (mig, "Verified", "Planned"),
+            (mig, "SHA256: ", "SHA256: x"),
+            (mig, "SHA256:", "SHA256: duplicate\nSHA256:"),
+            (mig, "Script:", "Missing:"),
+            (mig, "Evidence:", "Missing:"),
+            (mig, "Feature:", "Decision:"),
+            (adr, "Migration:", "Missing:"),
+            (feature, "Migration:", "Missing:"),
+            (feature, "../migrations", "../features"),
+            (docs / "README.md", "[MIG-0001]", "Missing"),
+        ):
+            with self.subTest(path=path, old=old):
+                original = path.read_text()
+                self.assertIn(old, original)
+                path.write_text(original.replace(old, new, 1))
+                self.cli("check", self.project, fail=True)
+                path.write_text(original)
+
+    def test_migration_decision_consistency(self):
+        docs = self.project / "docs"
+        shutil.copytree(ROOT / "examples/bookmarks/docs", docs)
+        feature = next((docs / "features").glob("FEAT-0003*"))
+        feature.write_text(feature.read_text().replace("Status: Done", "Status: Ready"))
+        adr = next((docs / "adr").glob("ADR-0002*"))
+        original = adr.read_text()
+        adr.write_text(original.replace("Accepted", "Proposed"))
+        self.cli("check", self.project, fail=True)
+        adr.write_text(original)
+
+        # Keep both FEAT/ADR pairs reciprocal but move only the migration decision.
+        migration = next((docs / "migrations").glob("MIG-*"))
+        first = next((docs / "adr").glob("ADR-0001*"))
+        backlink = next(line for line in original.splitlines() if line.startswith("Migration:"))
+        first.write_text(first.read_text() + "\n" + backlink)
+        adr.write_text(original.replace(backlink, ""))
+        migration.write_text(migration.read_text().replace("ADR-0002", "ADR-0001")
+                             .replace("ADR-0001-title-key", "ADR-0001-local-search"))
+        self.cli("check", self.project, fail=True)
+
     def test_records(self):
         shutil.copytree(ROOT / "examples/bookmarks/docs", self.project / "docs")
         self.cli("check", self.project)

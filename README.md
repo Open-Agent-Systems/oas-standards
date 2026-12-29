@@ -46,11 +46,29 @@ python3 -B -m unittest discover -s examples/bookmarks -v
 python3 -B -m unittest discover -s scripts -v
 ```
 
-Expected titles are Python Docs and Python Tutorial, with three records in the index.
-预期按顺序输出两个标题及网址，索引含三条记录。
+Expected titles are Python Docs and Python Tutorial, with six records in the index.
+预期按顺序输出两个标题及网址，索引含六条记录。
 [Title search · 按标题搜索](examples/bookmarks/docs/features/FEAT-0001-title-search.md)
 ↔ [Local scan · 本地扫描](examples/bookmarks/docs/adr/ADR-0001-local-search.md)
 · [Small fix · 无需 ADR 的小修](examples/bookmarks/docs/features/FEAT-0002-trim-query.md)
+
+## Optional database changes · 可选数据库变更
+
+Skip this section without a database. An ADR explains the choice, a FEAT specifies behavior,
+and a MIG records rollout and verification. ADR 记录取舍，开发流程、执行脚本和验收证据各有归处。
+[Responsibilities · 开发分工](standards/README.md) /
+[Rules · 数据库规范](standards/migrations.md) /
+[Upgrade · 已有项目接入](guides/adoption.md) /
+[SQLite rehearsal · 临时演练](examples/bookmarks/docs/migrations/MIG-0001-title-key.md)
+
+From the repository root / 在本仓根目录执行。初始化仅添加文档，测试仅使用临时数据库。
+
+```sh
+python3 scripts/oas.py init demo --migrations --preview
+python3 scripts/oas.py init demo --migrations
+python3 scripts/oas.py check demo
+python3 -B -m unittest discover -s examples/bookmarks -p test_migration.py -v
+```
 
 ## Design and contributions · 设计与贡献
 

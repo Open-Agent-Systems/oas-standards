@@ -6,6 +6,9 @@
 
 ## Decisions · 决策
 
+For database changes only, use the optional migrations/TEMPLATE.md and index the plan here.
+数据库项目按需安装迁移模板，将计划登记在这里。普通修复只需回归证据。
+
 ## Adding a record · 新增记录
 
 Copy [FEAT](features/TEMPLATE.md) or [ADR](adr/TEMPLATE.md) within its folder.

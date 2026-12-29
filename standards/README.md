@@ -1,5 +1,28 @@
 # Engineering guide · 工程规范
 
+## Where to look · 记录放哪里
+
+An ADR explains an important choice within a defined scope. It is not the whole development log.
+ADR 不承载整个项目的开发和迁移过程。按下面的路径追踪一次变更。
+
+| Location · 位置 | Responsibility · 内容 |
+| --- | --- |
+| README → docs/README.md | Setup and navigation · 项目启动、负责人和文档索引 |
+| docs/architecture/README.md | Current boundaries and data flow · 当前架构，链接影响边界的 ADR |
+| AGENTS.md or contributing guide | Daily commands and conventions · 日常开发、测试命令与协作方式 |
+| docs/features ↔ docs/adr | Behavior and acceptance ↔ choices and alternatives · 验收标准与重要取舍 |
+| docs/migrations ↔ feature and decision | [Plan, compatibility and evidence · 迁移计划、兼容性与证据](migrations.md) |
+| Versioned scripts and tests | Executable steps · 按迁移编号关联脚本、校验值及回归测试 |
+| Change review and release log | Reviewed revision, checks, rollout and rollback · 评审、发布批次、结果与回退记录 |
+
+Link the change and release from the feature or plan and cite the same IDs in the review
+and release notes. Keep sensitive execution logs restricted. When replacing an ADR, link
+both directions, explain why and preserve the original decision.
+从 FEAT 或 MIG 链到变更和发布记录，评审及发布记录回引同一编号。敏感日志只留受控引用。
+[Trim whitespace · 修剪空格](../examples/bookmarks/docs/features/FEAT-0002-trim-query.md)
+只补回归即可；[兼容旧写入 · Legacy writers](../examples/bookmarks/docs/adr/ADR-0002-title-key.md)
+涉及跨版本读写契约，需要 ADR。替代时在新旧决策间互链，说明原因和适用版本。
+
 ## 1. Boundaries · 项目边界
 
 Keep setup, ownership and supported environments in the project README.
@@ -34,7 +57,7 @@ command, observed result and untested cases. Redact private data before sharing.
 ## 5. Release · 发布和回滚
 
 Identify the reviewed revision, previous working revision, owner and stop condition.
-Smoke-test the released behavior. If it fails, stop rollout and restore the previous version.
+Smoke-test the released behavior. If it fails, stop rollout and verify data compatibility before restoring the previous version.
 For data changes, test backup restoration or a forward repair before deploying.
 发布前指定负责人、候选版本、上一个可用版本和停止条件。发布后用代表性输入验证；
-例如搜索结果顺序异常就暂停并恢复旧版本，再复跑相同用例。涉及数据变更先演练恢复或向前修复。
+例如搜索结果顺序异常就暂停，确认数据兼容后恢复旧版本，再复跑相同用例。涉及数据变更先演练恢复或向前修复。

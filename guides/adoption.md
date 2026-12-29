@@ -50,6 +50,28 @@ manually and recheck. Revert that adoption commit to roll back.
 记录采用的 Git 提交。升级时比较两版模板、规范和脚本，在分支上先跑测试并预览；
 重复初始化只补缺，不会更新已有文件。手动合并、校验并独立提交，回退时撤销该提交。
 
+## Optional migration plans · 可选迁移计划
+
+No database? Keep the default layout. To upgrade an existing installation, rerun
+`init demo --docs handbook --migrations --preview` with the same script, then remove
+`--preview`. Only missing files are added. Merge index notes by hand.
+无数据库跳过。沿用原目标和 --docs，追加 --migrations 预览后再执行。不会改写旧文件或访问数据库。
+如已有 migrations 目录，先核对命名；必要时用独立文档根目录。
+
+- Copy [the template](../starter/docs/migrations/TEMPLATE.md) to migrations/MIG-0001-title-key.md.
+  Index it as `[MIG-0001](migrations/MIG-0001-title-key.md)`. Use Planned, Verified or Aborted.
+  自动检查 migrations 下 MIG- 开头的 Markdown；其余文件忽略。无需向 check 传安装参数。
+- Use one Feature and one Decision line as in the template. Put
+  `Migration: [MIG-0001](../migrations/MIG-0001-title-key.md)` in both linked records.
+  关联的 FEAT 必须也引用该 ADR。Done 需要已验证的迁移，Verified 需要已采纳或后续被替代的决策。
+- After Aborted, keep the feature open or cancel it and link a new feature and plan for a revised approach.
+  中止记录关联的功能不能标为 Done。保留历史，另建计划与功能并在正文互引。
+- Verified requires Script, SHA256 (64 lowercase hex digits) and Evidence lines.
+  The checker validates format and record links only. Verify artifact bytes independently
+  as in [the tests](../examples/bookmarks/test_migration.py).
+  人工复核实际脚本、校验值、环境与结果。示例的 Verified 仅指临时库演练。
+  See [database rules](../standards/migrations.md) before planning a rollout.
+
 ## Optional CI · 可选持续集成
 
 Copy scripts/oas.py to your project under tools/ and run

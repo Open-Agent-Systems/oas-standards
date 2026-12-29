@@ -10,9 +10,10 @@ from contextlib import contextmanager
 HERE = Path(__file__).resolve().parent.parent
 FILES = ("README.md", "architecture/README.md", "adr/TEMPLATE.md", "features/TEMPLATE.md")
 STATES = {"ADR": ("Proposed", "Accepted", "Rejected", "Superseded"),
+          "MIG": ("Planned", "Verified", "Aborted"),
           "FEAT": ("Draft", "Ready", "Done", "Cancelled")}
-FOLDERS = {"ADR": "adr", "FEAT": "features"}
-ID = r"(?:ADR|FEAT)-[0-9]{4}"
+FOLDERS = {"ADR": "adr", "FEAT": "features", "MIG": "migrations"}
+ID = r"(?:ADR|FEAT|MIG)-[0-9]{4}"
 LINK = re.compile(r"\[(" + ID + r")\]\(([^)]+)\)")
 
 
@@ -54,10 +55,12 @@ def exists(path):
         return False
 
 
-def install(target, docs, preview):
+def install(target, docs, preview, migrations):
     starter = HERE / "starter"
     plan = [(target / "AGENTS.md", starter / "AGENTS.md")]
     plan.extend((docs / name, starter / "docs" / name) for name in FILES)
+    if migrations:
+        plan.append((docs / "migrations/TEMPLATE.md", starter / "docs/migrations/TEMPLATE.md"))
     missing = []
     for path, source in plan:
         present = exists(path)
@@ -85,8 +88,15 @@ def check(docs):
         raise ValueError("missing Architecture link in index")
     records = {}
     for kind, folder in FOLDERS.items():
-        with directory(docs / folder) as fd:
-            names = sorted(os.listdir(fd))
+        try:
+            with directory(docs / folder) as fd:
+                names = sorted(os.listdir(fd))
+        except FileNotFoundError:
+            if kind == "MIG":
+                continue
+            raise
+        if kind == "MIG":
+            names = [name for name in names if name.startswith("MIG-")]
         for name in names:
             if not name.endswith(".md") or name in ("README.md", "TEMPLATE.md"):
                 continue
@@ -115,9 +125,32 @@ def check(docs):
     absent = records.keys() - links(index.splitlines(), "")
     if absent:
         raise ValueError(f"missing from index: {sorted(absent)}")
+
+    def migration_links(key, field, kind):
+        lines = records[key][1]
+        values = [line[len(field):] for line in lines if line.startswith(field)]
+        if len(values) != 1:
+            raise ValueError(f"{key} needs one {field}line")
+        tokens = values[0].split(", ")
+        if not all(LINK.fullmatch(t) and t.startswith("[" + kind + "-") for t in tokens):
+            raise ValueError(f"invalid {field}relation for {key}")
+        return links(tokens, "../")
+
+    migrations = {}
     edges = {}
     for key, (_, lines, state) in records.items():
         links(lines, "../")
+        if key.startswith("MIG"):
+            features = migration_links(key, "Feature: ", "FEAT")
+            decisions = migration_links(key, "Decision: ", "ADR")
+            migrations[key] = (features, decisions)
+            if state == "Verified":
+                for pattern in (r"Evidence: \S.*", r"SHA256: [0-9a-f]{64}", r"Script: \S.*"):
+                    field = pattern.split()[0]
+                    values = [line for line in lines if line.startswith(field)]
+                    if len(values) != 1 or not re.fullmatch(pattern, values[0]):
+                        raise ValueError(f"{key} needs {pattern}")
+            continue
         field = "Decision: " if key.startswith("FEAT") else "Feature: "
         refs = [line[len(field):] for line in lines if line.startswith(field)]
         if len(refs) != 1:
@@ -132,9 +165,24 @@ def check(docs):
             edges[key] = links(tokens, "../")
         if state == "Done" and not any(re.fullmatch(r"Evidence: \S.*", line) for line in lines):
             raise ValueError(f"missing evidence: {key}")
+    for mid, (features, decisions) in migrations.items():
+        for peer in features | decisions:
+            if mid not in migration_links(peer, "Migration: ", "MIG"):
+                raise ValueError(f"missing backlink to {mid} from {peer}")
+            if records[peer][2] == "Done" and records[mid][2] != "Verified":
+                raise ValueError(f"unverified migration: {mid}")
+            if records[mid][2] == "Verified" and records[peer][2] in ("Proposed", "Rejected"):
+                raise ValueError(f"unresolved decision: {peer}")
+        if any(not decisions <= edges[feature] for feature in features):
+            raise ValueError(f"inconsistent decisions: {mid}")
     for key, peers in edges.items():
+        lines = records[key][1]
+        if any(line.startswith("Migration:") for line in lines):
+            for mid in migration_links(key, "Migration: ", "MIG"):
+                if not any(key in group for group in migrations[mid]):
+                    raise ValueError(f"missing reciprocal relation: {key} / {mid}")
         for peer in peers:
-            if peer[:3] == key[:3] or key not in edges[peer]:
+            if peer.startswith("MIG") or peer[:3] == key[:3] or key not in edges[peer]:
                 raise ValueError(f"missing reciprocal relation: {key} / {peer}")
             if records[key][2] == "Done" and records[peer][2] not in ("Accepted", "Superseded"):
                 raise ValueError(f"unresolved decision: {peer}")
@@ -147,6 +195,7 @@ def main():
     parser.add_argument("target", type=Path)
     parser.add_argument("--docs", type=Path, default=Path("docs"))
     parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--migrations", action="store_true", help="install optional migration template")
     args = parser.parse_args()
     if os.name != "posix":
         parser.error("requires POSIX")
@@ -156,12 +205,12 @@ def main():
         parser.error("use a relative docs folder, no .. or .git components")
     if args.docs.parts[0].casefold() == "agents.md":
         parser.error("docs folder conflicts with AGENTS.md")
-    if args.action == "check" and args.preview:
+    if args.action == "check" and (args.preview or args.migrations):
         parser.error("check is always read-only")
     docs = args.target / args.docs
     try:
         if args.action == "init":
-            install(args.target, docs, args.preview)
+            install(args.target, docs, args.preview, args.migrations)
         else:
             check(docs)
     except (OSError, ValueError) as error:
