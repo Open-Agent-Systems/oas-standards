@@ -185,6 +185,19 @@ class CliTest(unittest.TestCase):
                              .replace("ADR-0001-title-key", "ADR-0001-local-search"))
         self.cli("check", self.project, fail=True)
 
+    def test_optional_handoff(self):
+        docs = self.project / "docs"
+        shutil.copytree(ROOT / "examples/session-search/docs", docs)
+        self.cli("check", self.project, "--strict")
+        feature = next((docs / "features").glob("FEAT*"))
+        original = feature.read_text()
+        for field in ("Candidate:", "Verification:", "Guide:", "../search.md"):
+            feature.write_text(original.replace(field, "old"))
+            self.cli("check", self.project)
+            self.cli("check", self.project, "--strict", fail=True)
+        feature.write_text(original.replace("../search.md", "../../outside.md"))
+        self.cli("check", self.project, "--strict", fail=True)
+
     def test_records(self):
         shutil.copytree(ROOT / "examples/bookmarks/docs", self.project / "docs")
         self.cli("check", self.project)

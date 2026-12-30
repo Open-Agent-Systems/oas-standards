@@ -70,3 +70,7 @@ command, observed result and untested cases. Redact private data before sharing.
 Identify the reviewed revision, previous working revision, owner and stop condition.
 Smoke-test the released behavior. If it fails, stop rollout and verify data compatibility before restoring the previous version.
 For data changes, test backup restoration or a forward repair before deploying.
+
+## 交付检查
+
+参照[边界表](../starter/docs/architecture/README.md)、[证据记录](../guides/evidence.md)、[风险矩阵](../guides/review.md)和[发行草稿](../guides/release.md)。旧记录兼容读取，新增字段可按需严格检查。

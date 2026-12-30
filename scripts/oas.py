@@ -84,7 +84,7 @@ def without_code(line):
     return re.sub(r"`[^`]*`", "", line)
 
 
-def check(docs):
+def check(docs, strict=False):
     index = read(docs / "README.md").decode()
     read(docs / "architecture/README.md")
     if not any("[Architecture](architecture/README.md)" in without_code(line)
@@ -116,6 +116,22 @@ def check(docs):
             if len(status) != 1 or status[0] not in STATES[kind]:
                 raise ValueError(f"invalid status: {key}")
             records[key] = (relative, lines, status[0])
+
+    for key, (_, lines, _) in records.items():
+        if not key.startswith("FEAT-"):
+            continue
+        for field in ("Candidate", "Verification", "Guide"):
+            values = [line.split(":", 1)[1].strip() for line in lines
+                      if line.startswith(field + ":")]
+            if len(values) != 1 or not values[0]:
+                if strict:
+                    raise ValueError(f"missing or duplicate {field}: {key}")
+                print(f"optional field unavailable: {key} {field}", file=sys.stderr)
+            elif strict and field == "Guide":
+                match = re.fullmatch(r"\[[^\]]+\]\(\.\./([\w.-]+(?:/[\w.-]+)*\.md)\)", values[0])
+                if not match or any(part in (".", "..", ".git") for part in match[1].lower().split("/")):
+                    raise ValueError(f"invalid guide link: {key}")
+                read(docs / match[1])
 
     def links(lines, prefix):
         result = set()
@@ -200,7 +216,10 @@ def main():
     parser.add_argument("--docs", type=Path, default=Path("docs"))
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("--migrations", action="store_true", help="install optional migration template")
+    parser.add_argument("--strict", action="store_true", help="require feature handoff fields")
     args = parser.parse_args()
+    if args.strict and args.action != "check":
+        parser.error("--strict requires check")
     if os.name != "posix":
         parser.error("requires POSIX")
     if (args.docs.is_absolute() or not args.docs.parts or
@@ -218,7 +237,7 @@ def main():
         if args.action == "init":
             install(args.target, docs, args.preview, args.migrations)
         else:
-            check(docs)
+            check(docs, args.strict)
     except (OSError, ValueError) as error:
         sys.exit(f"error: {error}")
 

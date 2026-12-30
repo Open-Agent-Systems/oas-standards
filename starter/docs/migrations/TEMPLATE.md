@@ -23,3 +23,7 @@ How are writers serialized, checkpoints resumed and late writes reconciled?
 ## 行数、关键值、旧版读写、重跑零变化、失败恢复 · Acceptance
 
 Evidence: 填写环境、命令、结果及未测风险 / replace with environment, command, actual results and untested risks
+
+## 演练记录 · Optional
+
+登记临时资源归属、空库与存量升级、并发与重试、取消点、恢复后的增量验证、候选摘要和责任人。

@@ -15,3 +15,13 @@ Use Draft / Ready / Done / Cancelled. Replace Decision when needed with
 
 完成时另起一行写 `Evidence: 实际命令和结果`。
 For Done, add a line starting with `Evidence: ` and actual command and result.
+
+## 交付补充 · Optional
+
+严格检查时取消下列行的行内代码格式并填写。指南必须位于 docs 内。
+
+- `Guide: [使用指南](../search.md)`
+- `Candidate: 完整版本或摘要`
+- `Verification: 条件号、预期、实测、证据目录、签认与未测风险`
+
+记录用户入口、错误恢复、适用版本、兼容性与指南链接检查结果。

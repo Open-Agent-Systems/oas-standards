@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" role="img" aria-labelledby="title desc">
+<title id="title">为历史会话检索增加索引</title><desc id="desc">功能规格和重要决策双向引用。若变更持久结构，迁移记录同时引用功能和决策，两者也回链迁移。</desc>
+<defs>
+ <marker id="arrow" orient="auto-start-reverse" markerWidth="7" markerHeight="7" refX="5" refY="3"><path d="M0 0L6 3L0 6Z" fill="#565c66"/></marker>
+ <marker id="back" orient="auto" markerWidth="7" markerHeight="7" refX="5" refY="3"><path d="M0 0L6 3L0 6Z" fill="#b52334"/></marker>
+</defs>
+<style>text{font:18px system-ui,'PingFang SC','Microsoft YaHei',sans-serif;fill:#30343b}.head{font-size:22px;font-weight:650}.red{font-weight:600;fill:#b52334}.small{font-size:17px;fill:#505660}</style>
+<rect width="900" height="420" fill="white" rx="12" stroke="#d9dde2" stroke-width="2"/>
+<rect x="26" y="22" width="5" height="24" fill="#b52334"/>
+<text x="44" y="42" class="head" text-anchor="start">为历史会话检索增加索引</text>
+<text x="874" y="41" class="small" text-anchor="end">假设场景   /   双箭头表示互相引用</text>
+<rect x="26" y="70" width="340" height="110" rx="9" fill="#f6f7f9" stroke="#e3e6ea"/>
+<text x="44" y="102" class="head" text-anchor="start">FEAT   功能规格</text>
+<text x="44" y="130" class="red" text-anchor="start">需要对齐验收条件</text>
+<text x="44" y="158" class="small" text-anchor="start">只匹配标题，清空恢复全部会话</text>
+<rect x="534" y="70" width="340" height="110" rx="9" fill="#f6f7f9" stroke="#e3e6ea"/>
+<text x="552" y="102" class="head" text-anchor="start">ADR   架构决策</text>
+<text x="552" y="130" class="red" text-anchor="start">存在长期取舍</text>
+<text x="552" y="158" class="small" text-anchor="start">比较逐条扫描与持久索引的写入成本</text>
+<path d="M371 125 H529" fill="none" stroke-width="2" stroke="#565c66" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="450" y="108" class="small" text-anchor="middle">有重要决策</text>
+<text x="450" y="153" class="small" text-anchor="middle">才关联 ADR</text>
+<path d="M196 185 V310 H268" fill="none" stroke-width="2" stroke="#565c66" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<path d="M704 185 V310 H632" fill="none" stroke-width="2" stroke="#565c66" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="178" y="236" class="red" text-anchor="end">Feature</text>
+<text x="178" y="262" class="small" text-anchor="end">Migration</text>
+<text x="720" y="236" class="red" text-anchor="start">Decision</text>
+<text x="720" y="262" class="small" text-anchor="start">Migration</text>
+<rect x="273" y="246" width="354" height="114" rx="9" fill="#fff6f6" stroke="#efc5ca"/>
+<text x="291" y="278" class="head" text-anchor="start">MIG   数据变更</text>
+<text x="291" y="306" class="red" text-anchor="start">涉及持久结构或回填</text>
+<text x="291" y="334" class="small" text-anchor="start">记录脚本、兼容窗口与恢复演练</text>
+<text x="450" y="402" class="small" text-anchor="middle">脚本检查编号、状态和互链。检索结果、写入影响及恢复能力由人验证。</text>
+</svg>

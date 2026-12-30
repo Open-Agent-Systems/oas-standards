@@ -46,3 +46,9 @@ Optional companions include [OAS Design](https://github.com/Open-Agent-Systems/o
 Original OAS materials use the [English MIT license](LICENSE). The [Chinese translation](docs/LICENSE.zh-CN.md) is for reference only.
 Keep the copyright and English permission notices in copies or substantial portions.
 Include [OAS-STANDARDS-LICENSE.txt](starter/OAS-STANDARDS-LICENSE.txt) when copying manually. Init carries it automatically. Your project, original work and third-party dependencies retain their own licenses.
+
+## Offline rehearsal
+
+Use this repository alone. No Python, network or client installation is needed for the manual path. Keep the license, pin a full revision or manifest digest and respect host rules. Read-only planning stops before assignment. A small local fix may be self-checked if allowed. Unknown risk or a permission change requires independent read-only review and separate acceptance. In project A, title search for 检索 returns the first three sessions. Full text adds 整理周报. Denied project B yields no metadata. Preserve the failed C1 evidence and review C2 again. Stop on missing evidence or authority. These examples simulate roles and cannot enforce access.
+
+[Open the local example](guides/evidence.md).

@@ -9,3 +9,5 @@ Read the project README and documentation index first. Respect existing conventi
   Capture costly or cross-boundary decisions in an ADR. Skip routine fixes.
 - 运行相关检查，说明结果、未测项与回滚方式，勿记录秘密。
   Run relevant checks and report actual results, gaps and rollback steps. Never include secrets.
+
+查询不写入。局部小修按本项目约定自验。高风险或未知风险需只读独评与同轮验收，缺证据停止。指南与行为同步，外部动作单独授权。
