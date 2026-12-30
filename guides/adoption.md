@@ -1,7 +1,11 @@
-# Adoption and upgrades · 渐进接入与升级
+# 已有项目接入与升级
 
-Start in a clean branch. If the existing handbook already has an index, keep its prose.
-先选一个功能试点。已有 handbook 时保留原文，预览后只补缺失文件。
+[English](#english) · [返回首页](../README.md)
+
+## 从一个功能开始
+
+在干净分支试用。以下命令从规范仓库根目录执行，把 `demo` 替换为目标项目的真实路径。
+已有文档放在 `handbook` 时，所有命令都带上 `--docs handbook`。沿用默认 `docs` 时去掉该参数。
 
 ```sh
 python3 scripts/oas.py init demo --docs handbook --preview
@@ -9,84 +13,54 @@ python3 scripts/oas.py init demo --docs handbook
 python3 scripts/oas.py check demo --docs handbook
 ```
 
-| Default | Example mapping · 映射 |
-| --- | --- |
-| docs/README.md | handbook/README.md |
-| docs/architecture/README.md | handbook/architecture/README.md |
-| docs/features/ | handbook/features/ |
-| docs/adr/ | handbook/adr/ |
+预览后核对每个 `add` 和 `keep`。安装逐个创建文件，不覆盖原文，也不搬迁旧文档。
+如原有目录结构差异较大，可选 `--docs handbook/oas` 并让两份索引互链，或只采用规范。
+已有 AGENTS.md 时自行合并适用条目。只在可信且无人同时修改的目录运行，避免符号链接、`..` 和 `.git`。
 
-Merge missing navigation from [the starter](../starter/docs/README.md) manually.
-The checker expects these relative paths. For unrelated layouts keep a dedicated
-subtree such as `--docs handbook/oas`, cross-link both indexes, or adopt the prose only.
-若目录完全不同，可在原索引与专用子目录间互链，或只采用规范。脚本不会迁移旧文件。
-已有 AGENTS.md 时自行合并适用条目。
+## 登记记录
 
-## Keep the OAS notice · 保留随附声明
+1. 在 `features` 或 `adr` 内复制同目录的 TEMPLATE.md，使用 UTF-8。每类分配唯一的四位编号，文件名用小写英文、数字和短横线，如 `FEAT-0001-title-search.md`，首行写 `# FEAT-0001 按标题搜索`。保留 README.md 和 TEMPLATE.md 作为索引和模板。
+2. 在文档根目录的 README.md 保留 `[Architecture](architecture/README.md)`，逐条登记记录，如 `[FEAT-0001](features/FEAT-0001-title-search.md)`。示例外的反引号不要复制到实际字段或链接中。
+3. 字段顶格，保留英文键和状态，使用英文冒号加空格。多个链接用英文逗号和空格分隔。正文可用中文。
 
-For an older installation, preview and rerun init with the original paths and options.
-It adds [the OAS notice](../starter/OAS-STANDARDS-LICENSE.txt) at the target root
-even with `--docs` or `--migrations`. Your own LICENSE is untouched.
-If the notice already differs, both preview and installation stop before writing.
-Compare the files manually and preserve existing notices. For partial adoption,
-carry the complete OAS notice with copied templates or scripts.
+| 记录 | 状态 | 关联与验收 |
+| --- | --- | --- |
+| FEAT | Draft、Ready、Done、Cancelled | 写 `Decision: [ADR-0001](../adr/ADR-0001-local-search.md)` 或 `Decision: None - 无需新决策的理由`。Done 要求 `Evidence: 命令和实测结果`，关联的 ADR 须为 Accepted 或 Superseded。 |
+| ADR | Proposed、Accepted、Rejected、Superseded | 用 `Feature: [FEAT-0001](../features/FEAT-0001-title-search.md)` 回链，记录替代方案、影响和适用范围。 |
+| MIG | Planned、Verified、Aborted | 仅数据库变更按需添加，见下文。 |
 
-旧项目沿用原路径和选项预览后再初始化，即可补齐独立声明。自定义目录和迁移模板共用目标根目录
-的 OAS 声明，项目原 LICENSE 不变。同名声明内容不同时，预览和安装均会在写入前停止；
-请人工比对并保留既有声明。单独复制模板或脚本时也请携带完整的 OAS 声明。
+## 可选迁移计划
 
-## Record format · 记录格式
+沿用上述路径，在预览和安装的 `init` 命令末尾加 `--migrations`。校验命令保持不变。安装只补文档，不访问数据库。
 
-Use UTF-8, one record per lowercase .md file directly inside features or adr.
-README.md and TEMPLATE.md are reserved. Duplicate the appropriate template.
-四位 ID 在同类中唯一，文件名形如 FEAT-0001-title-search.md，首行为
-`# FEAT-0001 Title`。索引需含 `[Architecture](architecture/README.md)` 和每个记录的相对链接，
-如 `[FEAT-0001](features/FEAT-0001-title-search.md)`。
+复制[模板](../starter/docs/migrations/TEMPLATE.md)为 `migrations/MIG-0001-title-key.md`，在索引登记 `[MIG-0001](migrations/MIG-0001-title-key.md)`。MIG 的 Feature 和 Decision 分别指向功能和决策，FEAT 也要引用同一 ADR。两者都加 `Migration: [MIG-0001](../migrations/MIG-0001-title-key.md)` 回链。
 
-- FEAT uses `Status: Draft`, Ready, Done or Cancelled. Use
-  `Decision: [ADR-0001](../adr/ADR-0001-local-search.md)` or `Decision: None - reason`.
-  Done requires `Evidence: command and result` and Accepted or Superseded decisions.
-- ADR uses `Status: Proposed`, Accepted, Rejected or Superseded. Link back with
-  `Feature: [FEAT-0001](../features/FEAT-0001-title-search.md)`.
-- Fields start in column one. Separate multiple links with comma and space.
-  字段顶格，多个链接用英文逗号和空格分隔。完成时须有证据和已采纳或后来被替代的决策（如适用）。
+Verified 要求已采纳或后来被替代的决策，以及 Script、SHA256（64 位小写十六进制）、Evidence 三行。独立核验脚本字节和实际结果，参见[迁移规范](../standards/migrations.md)与[测试](../examples/bookmarks/test_migration.py)。关联迁移全部 Verified 后功能才能 Done。中止时保留历史，让原功能保持未完成或取消，修订方案另建功能和计划并互引。
 
-The checker matches literal record links by line, skipping inline backtick examples.
-It does not parse Markdown rendering, execute evidence or judge its quality.
-只检查约定格式，代码块和注释也可能被读取。人工复核链接呈现、证据和决定内容。
+## 校验失败怎么办
 
-## Upgrades · 升级
+- **路径冲突或安装中断**。核对真实路径和已写文件。若独立声明与 [OAS 原文](../starter/OAS-STANDARDS-LICENSE.txt)不同，预览和安装都会在写入前停止。人工对照并保留原声明，避免覆盖。项目自己的 LICENSE 始终由项目维护。
+- **缺索引、编号或回链**。对照[模板索引](../starter/docs/README.md)合并原 README，核对文件名、标题、编号、状态和相对路径。校验直接读取 features 和 adr 下的 .md 文件，跳过 README.md 和 TEMPLATE.md，迁移目录只检查 MIG- 开头的 .md 文件。
+- **证据不全**。先运行验收命令再填结果。`check` 只读，非零退出表示失败。它按行匹配，跳过单反引号行内示例，代码块和注释仍可能被读取。它不执行证据命令，也不判断结论是否成立。
 
-Record the chosen Git commit in your project. Fetch upstream and compare the old and new
-starter, scripts and standards. Test the new revision on a branch, preview, merge changes
-manually and recheck. Revert that adoption commit to roll back.
-记录采用的 Git 提交。升级时比较两版模板、规范和脚本，在分支上先跑测试并预览；
-重复初始化只补缺，不会更新已有文件。手动合并、校验并独立提交，回退时撤销该提交。
+## 升级与回退
 
-## Optional migration plans · 可选迁移计划
+记录采用的 Git 提交。升级时比较两版 starter、scripts 和 standards，在分支上跑测试、按原参数预览，再补缺并手动合并。旧版可这样补齐独立许可声明。重新校验后单独提交，回退时撤销该提交。
 
-No database? Keep the default layout. To upgrade an existing installation, rerun
-`init demo --docs handbook --migrations --preview` with the same script, then remove
-`--preview`. Only missing files are added. Merge index notes by hand.
-无数据库跳过。沿用原目标和 --docs，追加 --migrations 预览后再执行。不会改写旧文件或访问数据库。
-如已有 migrations 目录，先核对命名；必要时用独立文档根目录。
+已有持续集成可只复制 `scripts/oas.py` 到目标 `tools/`，携带完整的 OAS 英文许可声明，从项目根目录运行 `python3 tools/oas.py check .`。自定义文档根目录时仍需追加相同的 `--docs` 参数。
 
-- Copy [the template](../starter/docs/migrations/TEMPLATE.md) to migrations/MIG-0001-title-key.md.
-  Index it as `[MIG-0001](migrations/MIG-0001-title-key.md)`. Use Planned, Verified or Aborted.
-  自动检查 migrations 下 MIG- 开头的 Markdown；其余文件忽略。无需向 check 传安装参数。
-- Use one Feature and one Decision line as in the template. Put
-  `Migration: [MIG-0001](../migrations/MIG-0001-title-key.md)` in both linked records.
-  关联的 FEAT 必须也引用该 ADR。Done 需要已验证的迁移，Verified 需要已采纳或后续被替代的决策。
-- After Aborted, keep the feature open or cancel it and link a new feature and plan for a revised approach.
-  中止记录关联的功能不能标为 Done。保留历史，另建计划与功能并在正文互引。
-- Verified requires Script, SHA256 (64 lowercase hex digits) and Evidence lines.
-  The checker validates format and record links only. Verify artifact bytes independently
-  as in [the tests](../examples/bookmarks/test_migration.py).
-  人工复核实际脚本、校验值、环境与结果。示例的 Verified 仅指临时库演练。
-  See [database rules](../standards/migrations.md) before planning a rollout.
+## English
 
-## Optional CI · 可选持续集成
+[简体中文](adoption.md) · [English home](../README.en.md)
 
-Copy scripts/oas.py to your project under tools/ and run
-`python3 tools/oas.py check .` from the project root in an existing job.
-只读校验无需 starter，非零退出表示检查失败。使用自定义路径时追加相同的 --docs 参数。
+Run the three commands above from the standards repository on a clean branch. Replace demo with a trusted, idle project path. Avoid symlinks, `..` and `.git`. Use the same documentation root throughout. For incompatible layouts use `--docs handbook/oas` and cross-link indexes.
+
+Init creates missing files individually. Inspect partial files after interruption. Merge navigation and AGENTS.md manually. A conflicting OAS notice blocks preview and installation. Preserve existing notices and keep the complete English OAS notice with copied material. Your LICENSE remains yours.
+
+Use UTF-8 and one record per file. Copy the appropriate template, remove formatting backticks and use an unused four-digit ID, a lowercase slug and a matching first heading. Keep the literal Architecture link and list each record in the index. See the table above for field syntax and states. Start fields in column one and separate links with comma and space. FEAT and ADR must link back to each other unless the feature gives a reason for no decision. Done requires evidence and Accepted or Superseded decisions.
+
+Append `--migrations` to init only for database changes. Register MIG records in the index. Link each to a feature and its decision, with Migration backlinks on both. Verified requires an accepted or superseded decision, script, 64 lowercase hexadecimal SHA256 digits and evidence. Done requires verified migrations. For Aborted, leave the feature open or cancel it and cross-link a replacement plan and feature.
+
+Check exits nonzero on errors. Review names, index, links, states and evidence. It reads lines, skips single-backtick inline examples and can match comments or code blocks. Verify artifacts and results separately. For existing CI, copy scripts/oas.py to tools/ with its notice and run `python3 tools/oas.py check .` with the same docs option.
+
+Record the adopted commit. Compare starter, scripts and standards on upgrade, test, preview, merge and recheck on a branch. Revert the adoption commit to roll back.

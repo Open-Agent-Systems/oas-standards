@@ -1,25 +1,13 @@
-# OAS Standards
+# OAS Standards · 工程规范与项目文档骨架
 
-Reusable engineering conventions and a copyable documentation starter.
-可独立使用的工程规范与文档骨架，适合新项目和逐步接入的已有项目。
+[English](README.en.md) · [MIT 英文原文](LICENSE) · [中文参考译文](docs/LICENSE.zh-CN.md)
 
-## License · 许可
+给新项目搭建文档入口，或从现有项目的一次变更开始，记录用户需要什么、为什么这样设计、如何验证和回退。
+你可以只读[工程规范](standards/README.md)，也可以把 [Markdown 模板](starter/docs/README.md) 装到项目里。无需数据库、特定开发工具或其他 OAS 仓库。
 
-Original OAS Standards materials use the [MIT License](LICENSE). Keep the copyright
-and permission notices with copies or substantial portions. Copy the whole starter
-including `OAS-STANDARDS-LICENSE.txt`, or use `init` to include it automatically.
-This does not change the license of your own work, your project or third-party dependencies.
+## 快速开始
 
-本仓原创内容采用 [MIT 许可证](LICENSE)。复制全部或实质性部分时保留版权与许可声明。
-手动复制 starter 时一并携带 `OAS-STANDARDS-LICENSE.txt`，初始化会自动附带。
-此声明仅适用于 OAS 原创材料，不改变下游项目、自写内容或第三方依赖的许可。
-
-## 快速开始 · Quick start
-
-使用 Git 和 Python 3.9+（macOS 或 Linux，无第三方包）。在工作目录执行，替换
-`my-project` 为目标项目路径，目标可尚不存在。工具在克隆目录内运行，以下路径相对当前工作目录。
-Use Git and Python 3.9+ on macOS or Linux. Replace `my-project` with your target path.
-Run these three steps from the same working directory.
+准备 Git 和 Python 3.9+（macOS 或 Linux，仅用标准库）。在同一工作目录执行以下三步，把 `my-project` 换成目标路径。新目录可以尚不存在，已有项目建议先切到干净分支。
 
 ```sh
 git clone https://github.com/Open-Agent-Systems/oas-standards.git
@@ -27,17 +15,10 @@ python3 oas-standards/scripts/oas.py init my-project --preview
 python3 oas-standards/scripts/oas.py init my-project && python3 oas-standards/scripts/oas.py check my-project
 ```
 
-Expect `OK: 0 records` for a fresh project. Preview writes nothing. Init adds missing files only.
-Use `--docs handbook` on each invocation to change the documentation root.
-Avoid symlink components, `..` and `.git`. The root AGENTS.md is reserved.
-Use a trusted, idle project directory.
-Installation is per file. After an interruption inspect partial files before retrying.
-已有文件保留，项目 README 由项目自己维护。新项目校验显示零条记录。
-每次附加 `--docs handbook` 可自定义文档根目录。使用真实路径，避免符号链接、上级跳转和 .git。
-安装期间避免并发修改，中断后先检查已写文件。已有索引可能需[手工合并与升级](guides/adoption.md)。
+预览只列出计划。`add` 表示补齐缺失文件，`keep` 表示保留原文件。新项目应显示 `OK: 0 records`，模板不计入记录。
 
 ```text
-starter/
+my-project/
 ├── AGENTS.md
 ├── OAS-STANDARDS-LICENSE.txt
 └── docs/
@@ -47,9 +28,12 @@ starter/
     └── features/TEMPLATE.md
 ```
 
-## Try it · 运行个人书签库
+打开目标的 `docs/README.md`，先在架构页写清项目边界和数据流。项目根 README 和 LICENSE 由你维护。
+已有索引不会自动合并，校验失败时请按[接入与升级指南](guides/adoption.md)补链接。自定义目录要在每次命令中使用相同的 `--docs handbook`。
 
-From the cloned repository root / 在克隆仓库根目录执行
+## 跟着书签库做一次变更
+
+在克隆的仓库根目录执行以下命令。前两条应依次列出 Python Docs 和 Python Tutorial，再显示 `OK: 6 records`。后两条运行示例和工具测试。
 
 ```sh
 python3 examples/bookmarks/bookmarks.py " PYth "
@@ -58,41 +42,16 @@ python3 -B -m unittest discover -s examples/bookmarks -v
 python3 -B -m unittest discover -s scripts -v
 ```
 
-Expected titles are Python Docs and Python Tutorial, with six records in the index.
-预期按顺序输出两个标题及网址，索引含六条记录。
-[Title search · 按标题搜索](examples/bookmarks/docs/features/FEAT-0001-title-search.md)
-↔ [Local scan · 本地扫描](examples/bookmarks/docs/adr/ADR-0001-local-search.md)
-· [Small fix · 无需 ADR 的小修](examples/bookmarks/docs/features/FEAT-0002-trim-query.md)
+1. **FEAT 写用户能看到的结果。** [按标题搜索](examples/bookmarks/docs/features/FEAT-0001-title-search.md)只匹配标题，保留原顺序。需要多人对齐验收时写，日常小修可直接在评审里记录回归结果。
+2. **ADR 写重要选择。** [本地扫描](examples/bookmarks/docs/adr/ADR-0001-local-search.md)避免将查询发往外部，代价是每次扫描所有标题。[去掉首尾空白](examples/bookmarks/docs/features/FEAT-0002-trim-query.md)不改变系统边界，无需新 ADR。
+3. **MIG 写数据库变更和证据。** [兼容旧版写入](examples/bookmarks/docs/adr/ADR-0002-title-key.md)时，先增加可空搜索键，再回填和核对。[临时库演练](examples/bookmarks/docs/migrations/MIG-0001-title-key.md)与命令行搜索相互独立。需要时给两次 `init` 追加 `--migrations`，只增加计划模板，不操作数据库。
 
-## Optional database changes · 可选数据库变更
+接下来可按[示例步骤](examples/bookmarks/README.md)复制模板、登记编号并校验。升级时记录采用的提交，比较模板和脚本差异，预览、手动合并后复验。重复初始化不会更新已有文件。
 
-Skip this section without a database. An ADR explains the choice, a FEAT specifies behavior,
-and a MIG records rollout and verification. ADR 记录取舍，开发流程、执行脚本和验收证据各有归处。
-[Responsibilities · 开发分工](standards/README.md) /
-[Rules · 数据库规范](standards/migrations.md) /
-[Upgrade · 已有项目接入](guides/adoption.md) /
-[SQLite rehearsal · 临时演练](examples/bookmarks/docs/migrations/MIG-0001-title-key.md)
+## 贡献与许可
 
-From the repository root / 在本仓根目录执行。初始化仅添加文档，测试仅使用临时数据库。
+提交变更时说明场景、验证结果和回退方式，模板或字段变动应同步更新校验器并运行上面两组测试。
+可选配套项目有 [OAS Design](https://github.com/Open-Agent-Systems/oas-design) · [OAS Skills](https://github.com/Open-Agent-Systems/oas-skills)。
 
-```sh
-python3 scripts/oas.py init demo --migrations --preview
-python3 scripts/oas.py init demo --migrations
-python3 scripts/oas.py check demo
-python3 -B -m unittest discover -s examples/bookmarks -p test_migration.py -v
-```
-
-## Design and contributions · 设计与贡献
-
-[Standards · 工程规范](standards/README.md) cover review, evidence and rollback.
-The [starter](starter/docs/README.md) contains plain Markdown so projects can keep their own tools.
-Scripts stay outside the target to avoid runtime dependencies. Adopt only what helps.
-规范与模板分开，项目只接收 Markdown 和随附许可，按需记录，无需安装其他仓库或绑定客户端。
-
-For contributions, explain the use case, keep templates and checker aligned, run both suites
-above and include results and rollback notes in the pull request.
-贡献时说明场景，同步修改模板和校验规则，运行以上两组测试，在 PR 中附上结果与回退方式。
-
-[OAS Standards](https://github.com/Open-Agent-Systems/oas-standards)
-· Optional / 可选 [OAS Design](https://github.com/Open-Agent-Systems/oas-design)
-· [OAS Skills](https://github.com/Open-Agent-Systems/oas-skills)
+本仓原创内容采用 [MIT 许可证英文原文](LICENSE)，[中文参考译文](docs/LICENSE.zh-CN.md)仅供阅读。
+分发副本或实质性部分时须保留版权和英文许可声明。手动复制时请一并携带 [OAS-STANDARDS-LICENSE.txt](starter/OAS-STANDARDS-LICENSE.txt)，初始化会自动附带。下游项目、自写内容和第三方依赖的许可不变。

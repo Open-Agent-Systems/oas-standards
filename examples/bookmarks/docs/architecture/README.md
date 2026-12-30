@@ -1,4 +1,4 @@
-# Bookmark Library · 个人书签库
+# 个人书签库 · Bookmark Library
 
 CLI → search(query) → ordered (title, URL) pairs → stdout.
 只读取内置样例。查询在本地处理，无网络、持久化或遥测。缺少参数时输出用法并返回非零。
